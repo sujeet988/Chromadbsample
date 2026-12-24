@@ -1,0 +1,5 @@
+Chroma is an open-source vector database for AI applications.
+
+FastAPI is a modern Python web framework for building APIs.
+
+RAG combines retrieval from a vector store with LLM generation.
