@@ -43,3 +43,22 @@ uvicorn main:app --reload
 - **"No documents ingested" (404):** you skipped `ingest.py`, or it found no `.txt` files in `data/`.
 - **Activation blocked:** if PowerShell refuses to run `activate`, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
 - **Test page:** http://127.0.0.1:8000/docs is a built-in Swagger page where you can try `/ask` from the browser.
+
+### Embedding model: local default (no API key)
+
+This project uses Chroma's built-in default embedding model, **all-MiniLM-L6-v2**. It runs on your machine through ONNX, so there is no API key, no cost and no data sent to a third party.
+
+**How to use it**
+
+1. Do not pass `embedding_function` anywhere. Create the collection exactly like this in both `ingest.py` and `main.py`:
+   ```python
+   collection = client.get_or_create_collection(os.getenv("COLLECTION", "docs"))
+   ```
+2. Run `python ingest.py`. On the first run Chroma downloads the model (about 80 MB) to `~/.cache/chroma/onnx_models/`. After that it works offline.
+3. Start the API with `uvicorn main:app --reload`. Questions sent to `/ask` are embedded with the same model automatically.
+
+**Rules**
+
+- `ingest.py` and `main.py` must use the same embedding model. Using the default in both satisfies this.
+- If you ever switch to another model, delete the `chroma_store/` folder and run `python ingest.py` again. Vectors from different models are not compatible.
+- The default model is fine for English text and small samples. For better quality or other languages, use a different embedding model.
