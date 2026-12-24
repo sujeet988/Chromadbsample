@@ -2,6 +2,7 @@ fastapi
 uvicorn[standard]
 chromadb
 anthropic
-openai
+azure-ai-projects>=2.12.1,<3
+azure-identity>=1.17
 python-dotenv
 tokenizers==0.22.2

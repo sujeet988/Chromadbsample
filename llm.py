@@ -1,7 +1,9 @@
-﻿"""Model clients and provider-reported usage."""
+"""Model clients and provider-reported usage."""
 import os
 from dotenv import load_dotenv
-from openai import AzureOpenAI
+from contextlib import contextmanager
+from azure.ai.projects import AIProjectClient
+from azure.identity import DefaultAzureCredential
 from anthropic import Anthropic
 
 load_dotenv()
@@ -18,12 +20,19 @@ def required(key):
     return value
 
 
-def azure():
-    return AzureOpenAI(
-        azure_endpoint=required("FOUNDRY_ENDPOINT"),
-        api_key=required("FOUNDRY_API_KEY"),
-        api_version=required("FOUNDRY_API_VERSION"),
-    )
+@contextmanager
+def foundry_client(*, embeddings=False):
+    endpoint = required("FOUNDRY_PROJECT_ENDPOINT").rstrip("/")
+    resource, _, project_name = endpoint.partition("/api/projects/")
+    if not resource.startswith("https://") or not project_name:
+        raise ConfigurationError("Expected a Foundry project URL ending in /api/projects/<project>")
+
+    # Embeddings use the resource route. Responses use the project route.
+    options = {"base_url": resource + "/openai/v1/"} if embeddings else {}
+    with DefaultAzureCredential() as credential:
+        with AIProjectClient(endpoint=endpoint, credential=credential) as project:
+            with project.get_openai_client(**options) as client:
+                yield client
 
 
 def answer(provider, model, question, results):
@@ -34,13 +43,13 @@ def answer(provider, model, question, results):
     messages = [{"role": "user", "content": f"Excerpts:\n{context}\n\nQuestion: {question}"}]
     if provider == "foundry":
         model = model or required("FOUNDRY_DEPLOYMENT")
-        with azure() as client:
-            response = client.chat.completions.create(
-                model=model, messages=[{"role": "system", "content": system}, *messages])
-        content = response.choices[0].message.content
+        with foundry_client() as client:
+            response = client.responses.create(
+                model=model, instructions=system, input=messages, store=False)
+        content = response.output_text
         usage = response.usage
-        inputs = usage.prompt_tokens if usage else None
-        outputs = usage.completion_tokens if usage else None
+        inputs = usage.input_tokens if usage else None
+        outputs = usage.output_tokens if usage else None
     else:
         model = model or required("CLAUDE_MODEL")
         with Anthropic(api_key=required("ANTHROPIC_API_KEY")) as client:

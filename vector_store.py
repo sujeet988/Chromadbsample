@@ -1,4 +1,4 @@
-﻿"""Shared search and ingestion helpers for Chroma local or Azure Foundry embeddings."""
+"""Shared search and ingestion helpers for Chroma local or Azure Foundry embeddings."""
 from functools import lru_cache
 import hashlib
 import os
@@ -7,7 +7,7 @@ from typing import Literal
 
 import chromadb
 from chromadb.utils.embedding_functions import DefaultEmbeddingFunction
-from llm import azure, required
+from llm import foundry_client, required
 
 ROOT = Path(__file__).resolve().parent
 
@@ -24,7 +24,7 @@ def database():
 def collection(provider, create=False):
     name = os.getenv("COLLECTION", "docs")
     if provider == "foundry":
-        identity = required("FOUNDRY_ENDPOINT") + "/" + required("FOUNDRY_EMBEDDING_DEPLOYMENT")
+        identity = required("FOUNDRY_PROJECT_ENDPOINT").rstrip("/") + "/" + required("FOUNDRY_EMBEDDING_DEPLOYMENT")
         name += "-foundry-" + hashlib.sha256(identity.encode()).hexdigest()[:16]
     elif provider != "local":
         raise ValueError("Invalid embedding provider")
@@ -41,7 +41,7 @@ def local_model():
 def embed(provider, texts):
     if provider == "local":
         return local_model()(texts), None
-    with azure() as client:
+    with foundry_client(embeddings=True) as client:
         response = client.embeddings.create(
             model=required("FOUNDRY_EMBEDDING_DEPLOYMENT"), input=texts)
     return [item.embedding for item in sorted(response.data, key=lambda x: x.index)], response.usage.prompt_tokens

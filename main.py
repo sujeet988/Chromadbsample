@@ -1,10 +1,8 @@
 ﻿import os
 from typing import Literal
-
 import chromadb
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
-
 from vector_store import DEFAULT, Embedding, collection, embed
 from llm import ConfigurationError, answer
 

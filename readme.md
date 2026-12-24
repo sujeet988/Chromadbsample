@@ -1,4 +1,4 @@
-﻿# Chroma document search and chat
+# Chroma document search and chat
 
 Run in PowerShell with Python 3.10+ and an activated virtual environment.
 
@@ -19,8 +19,12 @@ The script splits UTF-8 data/*.txt into fixed 500-character chunks without overl
 Dedicate COLLECTION to these files. A successful nonempty rerun removes stale source chunks.
 Empty input leaves the collection unchanged. Stop the API before reindexing.
 
-For Azure OpenAI-compatible Foundry deployments configure FOUNDRY_ENDPOINT, FOUNDRY_API_KEY,
-FOUNDRY_API_VERSION and FOUNDRY_EMBEDDING_DEPLOYMENT. Run python ingest.py --embedding foundry
+For Microsoft Foundry set FOUNDRY_PROJECT_ENDPOINT to
+`https://<resource>.services.ai.azure.com/api/projects/<project>`.
+Use Azure CLI `az login` locally or a managed identity with model access.
+The project SDK supplies an authenticated client for Responses and resource-level embeddings.
+The previous resource URL, API key and API version settings are unused.
+Set FOUNDRY_EMBEDDING_DEPLOYMENT for cloud embeddings. Reindex any previous cloud index once. Run python ingest.py --embedding foundry
 to send chunks for embedding and build a separate collection. Select "embedding":"foundry"
 to embed questions remotely. EMBEDDING_PROVIDER sets the default. Reindex after model changes.
 
@@ -32,7 +36,7 @@ POST /ask with either example. Both can use either embedding index.
     {"question":"Summarize the document", "provider":"foundry", "model":"your-chat-deployment"}
 
 Set ANTHROPIC_API_KEY and CLAUDE_MODEL for direct Claude access. For Foundry chat use
-the Azure settings above and FOUNDRY_DEPLOYMENT. The optional model field overrides
+the project endpoint above and FOUNDRY_DEPLOYMENT (a Responses-compatible deployment). The optional model field overrides
 the respective Claude model ID or Azure deployment. LLM_PROVIDER sets the default provider.
 Restart after editing .env. Chat sends the question and retrieved text to that provider.
 
