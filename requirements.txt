@@ -4,3 +4,4 @@ chromadb
 anthropic
 openai
 python-dotenv
+tokenizers==0.22.2

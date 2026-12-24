@@ -11,7 +11,7 @@ __pycache__/
 .ruff_cache/
 
 # Chroma local vector store
-chroma_store/
+#chroma_store/
 
 # IDE / OS
 .vscode/
